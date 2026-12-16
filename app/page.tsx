@@ -19,6 +19,7 @@ function isPokemonResult(value: unknown): value is { name: string; url: string }
 
 export default function Home() {
   const [pokemons, setPokemons] = useState<PokemonSummary[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -27,6 +28,16 @@ export default function Home() {
   const [loadingDetails, setLoadingDetails] = useState(false);
   const [detailsError, setDetailsError] = useState<string | null>(null);
   const detailsRequest = useRef<AbortController | null>(null);
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const filteredPokemons = pokemons.filter((pokemon) => {
+    if (!normalizedSearch) return true;
+
+    return (
+      pokemon.name.toLowerCase().includes(normalizedSearch) ||
+      (/^\d+$/.test(normalizedSearch) &&
+        pokemon.id === Number(normalizedSearch))
+    );
+  });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -130,7 +141,6 @@ export default function Home() {
       <header className="page-header">
         <p className="eyebrow">Le Pokédex</p>
         <h1>Pokémon de 1 à 100</h1>
-        <p className="subtitle">Retrouvez les 100 premiers Pokémon.</p>
       </header>
 
       {loading ? (
@@ -149,15 +159,34 @@ export default function Home() {
           </button>
         </div>
       ) : (
-        <section className="grid" aria-label="Les 100 premiers Pokémon">
-          {pokemons.map((pokemon) => (
-            <PokemonCard
-              key={pokemon.name}
-              pokemon={pokemon}
-              onSelect={showPokemonDetails}
+        <>
+          <div className="search-container">
+            <input
+              id="pokemon-search"
+              className="search-input"
+              type="search"
+              placeholder="Rechercher un Pokémon par nom ou par ID…"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
             />
-          ))}
-        </section>
+          </div>
+
+          {filteredPokemons.length > 0 ? (
+            <section className="grid" aria-label="Résultats du Pokédex">
+              {filteredPokemons.map((pokemon) => (
+                <PokemonCard
+                  key={pokemon.name}
+                  pokemon={pokemon}
+                  onSelect={showPokemonDetails}
+                />
+              ))}
+            </section>
+          ) : (
+            <p className="empty-state" role="status">
+              Aucun Pokémon trouvé pour « {searchQuery.trim()} ».
+            </p>
+          )}
+        </>
       )}
 
       {(loadingDetails || selectedPokemon || detailsError) && (
